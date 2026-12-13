@@ -2,51 +2,23 @@ name: Deploy DocC
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
- 
+    branches: [main]
+  workflow_dispatch:
+
 concurrency:
-  group: "pages"
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The deploy job needs pages and id-token, so the caller has to grant them.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
-  build:
-    runs-on: macos-15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Build DocC
-        run: |
-          swift package --allow-writing-to-directory ./docs \
-            generate-documentation \
-            --target ArticleUI \
-            --disable-indexing \
-            --transform-for-static-hosting \
-            --output-path ./docs \
-            --transform-for-static-hosting \
-            --hosting-base-path ArticleUI
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs
-
-  deploy:
-    runs-on: ubuntu-24.04
-    needs: build
-    permissions:
-      pages: write
-      id-token: write
-    environment: 
-      name: github-pages
-      url: "https://iroiro.dev/ArticleUI/documentation/articleui/"
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+  docc:
+    uses: KC-2001MS/.github/.github/workflows/swift-docc.yml@main
+    with:
+      targets: ArticleUI
